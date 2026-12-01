@@ -43,10 +43,14 @@ Under `prefers-reduced-motion: reduce`, Lenis, the scrubbed timelines, the marqu
 
 | File | Wired in | Notes |
 |---|---|---|
-| `public/landing/sky.mp4` | `SKY_MEDIA.video` | 1920×1080, 9s, H.264 in standard colour range, no audio, 1.3 MB. The loop was made seamless by crossfading its end into its start. Loads only at 768px and wider, and only plays when motion is allowed |
+| `public/landing/sky-v2.mp4` | `SKY_MEDIA.video` | 1920×1080, 30 fps, 9.6s loop, H.264 in standard colour range, no audio, 2.6 MB. Loads only at 768px and wider, and only plays when motion is allowed. See "Sky video" below |
 | `public/landing/sky.jpg` | `SKY_MEDIA.still` | 3840×2160, the still for 768px and wider |
 | `public/landing/sky-phone.jpg` | `SKY_MEDIA.phone` | 1290×2796, the still below 768px |
 | `public/landing/news-*.jpg` | `NEWS[].thumb` | 1200×750, black-and-white editorial stills |
+
+### Sky video
+
+The generated source clip only changes cloud position about 4.5 times a second (a ~2px step every 6–7 frames, with near-identical frames between), so the sky ticked instead of drifting. Reviewers noticed on 23 Nov 2026. `sky-v2.mp4` keeps only the 45 real positions, slows them to 0.8×, blends between neighbours at 30 fps (ffmpeg `framerate`, always interpolating) and evens the sharpness with a light 5-frame temporal blend. The loop is built frame by frame: the tail eases into the head over 2.5s, so the last frame flows into the first. It has one keyframe and a flat quality curve, so the encoder does not pulse. Frame-to-frame change now stays under 0.34 (it was up to 1.04), and the wrap is no larger than an ordinary step. The file has a new name so caches cannot keep serving the old clip.
 
 On wide screens the hero gets a white wash from 58% across, reaching 30% at the right edge. It keeps the right-hand text above 4.5:1 contrast where the sky is bluest; without it, contrast dropped to 3.1:1.
 

@@ -9,7 +9,7 @@ export const LINKS = {
 } as const;
 
 export const SKY_MEDIA = {
-  video: "/landing/sky.mp4",
+  video: "/landing/sky-v2.mp4",
   still: "/landing/sky.jpg",
   phone: "/landing/sky-phone.jpg",
 } as const;
