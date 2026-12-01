@@ -69,7 +69,7 @@ The wallet replies with the minted child: `{ childSessionId, session, token, wal
 
 ## Gateway ↔ Fiber mapping
 
-Verified live against `nervos/fiber` 0.9.0-rc7 (unprefixed method names, positional `params: [{…}]`, hex-encoded shannon amounts, `Fibt` testnet currency):
+Verified live against `nervos/fiber` 0.9.0-rc7, and again against 0.10.1 on 23 Nov 2026 (unprefixed method names, positional `params: [{…}]`, hex-encoded shannon amounts, `Fibt` testnet currency):
 
 | Gateway method | FNN JSON-RPC |
 |---|---|

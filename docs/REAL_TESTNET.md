@@ -18,18 +18,18 @@ this is the whole point of Clasp. Do **not** put cloudflared in front of `:8227`
 
 ## 1. Run a Fiber testnet node
 
-This recipe is **verified** — a `nervos/fiber:0.9.0-rc7` node booted and served JSON-RPC,
-and the `FnnGateway` was confirmed against it.
+This recipe is **verified**. It was first proven on `nervos/fiber:0.9.0-rc7` (July 2026), and the
+live nodes were upgraded to `0.10.1` on 23 Nov 2026 (see "Upgrading a 0.9 node to 0.10" below).
 
 ```bash
 mkdir -p fiber-node/ckb && cd fiber-node
-curl -s -o config.yml https://raw.githubusercontent.com/nervosnetwork/fiber/v0.9.0-rc7/config/testnet/config.yml
+curl -s -o config.yml https://raw.githubusercontent.com/nervosnetwork/fiber/v0.10.1/config/testnet/config.yml
 openssl rand -hex 32 > ckb/key                 # node identity/CKB key; fund THIS node's address later
 # RPC must stay private — the node REFUSES to bind 0.0.0.0 without a Biscuit key (its own guard).
 # Keep rpc.listening_addr = 127.0.0.1:8227 in config.yml.
 docker run -d --name fiber-node -v "$PWD":/fiber \
   -e FIBER_SECRET_KEY_PASSWORD=change-me -e RUST_LOG=info \
-  nervos/fiber:0.9.0-rc7 -c /fiber/config.yml -d /fiber
+  nervos/fiber:0.10.1 -c /fiber/config.yml -d /fiber
 ```
 The node uses the public CKB testnet RPC (`testnet.ckbapp.dev`) — no local CKB chain needed.
 
@@ -59,7 +59,7 @@ pnpm --filter @clasp/server start
 # log should read: "mode: REAL TESTNET — settling through FNN at http://127.0.0.1:8227"
 ```
 
-The gateway maps (method names **verified live** against 0.9.0-rc7 — unprefixed):
+The gateway maps (method names **verified live** against 0.9.0-rc7 and again against 0.10.1, unprefixed):
 `newInvoice → new_invoice`, `getInvoice → parse_invoice`, `sendPayment → send_payment`
 (+ `get_payment` polling to `Success`/`Failed`), `getPayment → get_payment`. Amounts are hex
 shannons; currency `Fibt`.
@@ -77,6 +77,32 @@ From a machine with the repo, against the public URL, drive the SDK end-to-end (
 `apps/server/src/operations.integration.test.ts`): `connect()` → have the payee node issue an
 invoice → `requestPayment({ invoice, amount })`. A `succeeded` result with a real
 `payment_hash` that appears on the node (`payment_get_payment`) is proof. Screenshot it.
+
+## Upgrading a 0.9 node to 0.10
+
+Done on the live VPS nodes (`clasp-fiber` and `clasp-merchant`) on 23 Nov 2026, with no change to
+Clasp's code. The four gateway methods are unchanged in 0.10.1; `send_payment` and `get_payment`
+only gained an optional `payment_preimage` field.
+
+1. **Back up.** Stop both containers and tar their data directories
+   (`/opt/clasp-backups/fiber-<timestamp>/`). Rename the old containers instead of deleting them
+   and set them to `--restart=no`, so rolling back is `docker start` on the old ones.
+2. **Migrate.** 0.10.1 opens a 0.9.0-rc7 store with `Database migration required
+   (20260618120000 -> 20260925120000)` and asks `Continue? [y/N]` on stdin. There is no flag, and
+   a detached container exits with "Migration cancelled by user" without touching data. Run a
+   one-off container with stdin attached and answer `y` (`printf 'y\n' | docker run --rm -i …`),
+   wait for `Migration complete`, stop it, then start the real container on the same mount.
+   This migration is non-breaking: V1 channels survive it and keep working.
+3. **Move to a V2 channel.** 0.10 opens only V2 channels between 0.10 nodes, and V1 support goes
+   away in the next major release. Open a new channel to the merchant (`open_channel`, 2,000 CKB,
+   ready in about 70s), then close the old V1 one cooperatively (`shutdown_channel` with the
+   node's `default_funding_lock_script` as `close_script`).
+4. **Check.** One RPC-level payment (`new_invoice` → `parse_invoice` → `send_payment` →
+   `get_payment` = `Success`, `0xe252bd40…282effbf`) and one through the live UI (held, approved by
+   the owner, settled with a verified receipt: `0x412c77cd5304ed2eb3836d5dc4cb158e0112f914a5f129e5ca9e5cd0bf276758`).
+
+Downtime was about three minutes. The wallet node still has an older V1 channel to an outside
+testnet peer (`0313dcf9…`, 401 CKB); Clasp does not route through it.
 
 ## Confirm-on-first-contact checklist
 

@@ -50,7 +50,7 @@ function normalizeStatus(status: string): PaymentStatus {
  * send_payment, get_payment. Amounts are hex-encoded shannons; currency Fibt is the
  * CKB testnet.
  *
- * Verified live against a nervos/fiber 0.9.0-rc7 node: unprefixed method names, positional
+ * Verified live against nervos/fiber 0.9.0-rc7 and again against 0.10.1: unprefixed method names, positional
  * single-element array params (params: [{…}]), hex amounts ("0x5f5e100" = 1 CKB), the
  * invoice_address / invoice.amount response fields, and the Created→Inflight→Success|Failed
  * status enum. (An earlier draft used module-prefixed names — the live node rejected them.)
